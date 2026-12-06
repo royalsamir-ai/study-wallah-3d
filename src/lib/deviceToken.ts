@@ -5,12 +5,11 @@
  *
  * - One record per device (uid) → one device, one token at a time.
  * - The website only CREATES a pending token. The app REDEEMS it (writes usedAt, once).
- * - After redeem, access lasts 24h from usedAt; no new token can be issued until it expires.
- * The uid is the app's Firebase Anonymous-Auth uid; the rules only let THAT signed-in
- * device redeem the token. See /firebase/README.md for the rules and the app-side code.
+ * - After redeem, access lasts 6h from usedAt; no new token can be issued until it expires.
+ * The uid is the app's Device ID; the rules only let THAT device redeem the token.
  */
 const DB_URL = 'https://sws-player-default-rtdb.firebaseio.com';
-const ACCESS_MS = 24 * 60 * 60 * 1000;
+const ACCESS_MS = 6 * 60 * 60 * 1000; // 6 hours
 
 export type IssueResult =
   | { status: 'issued'; token: string }
@@ -25,8 +24,8 @@ interface DeviceRecord {
 }
 
 /**
- * A valid Device ID is the app's Firebase Anonymous-Auth uid (long, unguessable)
- * or any plain id made of letters, digits, "_" and "-" (safe as a database key).
+ * A valid Device ID is the app's Device ID or any plain id made of
+ * letters, digits, "_" and "-" (safe as a database key).
  */
 export function isValidDeviceId(uid: string): boolean {
   return /^[A-Za-z0-9_-]{4,128}$/.test(uid);
@@ -40,7 +39,7 @@ export function generateRandomToken(): string {
 }
 
 async function readRecord(key: string): Promise<DeviceRecord | null> {
-  const res = await fetch(`${DB_URL}/devices/${key}.json`);
+  const res = await fetch(`${DB_URL}/devices/${key}.json?_=${Date.now()}`);
   if (!res.ok) throw new Error('read failed');
   return (await res.json()) as DeviceRecord | null;
 }
@@ -51,7 +50,7 @@ export async function issueToken(uid: string): Promise<IssueResult> {
     const key = uid;
     const existing = await readRecord(key);
 
-    // A redeemed token is still inside its 24h window → no new token yet.
+    // A redeemed token is still inside its 6h window → no new token yet.
     if (existing?.usedAt) {
       const msLeft = existing.usedAt + ACCESS_MS - Date.now();
       if (msLeft > 0) return { status: 'active', msLeft };
