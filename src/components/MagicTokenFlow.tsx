@@ -19,12 +19,6 @@ function buildTiles(): string[] {
   return [BOOK, BOOK, BOOK, ...decoys].sort(() => Math.random() - 0.5);
 }
 
-/**
- * Device ID from ?uid= (the app passes its Firebase Anonymous-Auth uid). It is
- * remembered for the browser session so it survives page navigation.
- * No uid → null (a shared default id would be a security hole). In `npm run dev`
- * it falls back to 4829 so the flow can be tested locally.
- */
 function readUid(): string | null {
   const fromUrl = new URLSearchParams(window.location.search).get('uid');
   if (fromUrl && isValidDeviceId(fromUrl)) {
@@ -44,7 +38,6 @@ function readUid(): string | null {
   return import.meta.env.DEV ? DEFAULT_UID : null;
 }
 
-/** Long auth uids are shortened for display only (abcd12…wxyz). */
 function shortId(uid: string): string {
   return uid.length > 14 ? `${uid.slice(0, 6)}…${uid.slice(-4)}` : uid;
 }
@@ -86,7 +79,6 @@ export default function MagicTokenFlow() {
   const impressionsSent = useRef(false);
   const issueRef = useRef<Promise<IssueResult> | null>(null);
 
-  // Step 4: 4-second progress bar, then reveal the token (Step 5).
   useEffect(() => {
     if (phase !== 'loading') return;
     const startedAt = performance.now();
@@ -120,7 +112,6 @@ export default function MagicTokenFlow() {
     return () => clearInterval(timer);
   }, [phase, uid]);
 
-  // Step 2
   const startVerification = () => {
     setPhase('cards');
     if (!impressionsSent.current) {
@@ -129,7 +120,6 @@ export default function MagicTokenFlow() {
     }
   };
 
-  // Step 3
   const toggleTile = (index: number) => {
     if (phase !== 'cards') return;
     setError(false);
@@ -185,7 +175,7 @@ export default function MagicTokenFlow() {
       transition={{ duration: 0.5 }}
       className="glass-premium rounded-[2.5rem] p-6 md:p-10 shadow-cute-premium max-w-xl mx-auto text-center"
     >
-      {/* Step 1 — Device ID badge (visible on page load) */}
+      {/* Step 1 — Device ID badge */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -198,7 +188,7 @@ export default function MagicTokenFlow() {
         }}
       >
         <Lock className="w-4 h-4 flex-shrink-0" style={{ color: '#FF8FB3' }} />
-        {uid ? <>🔒 Device ID: #{shownId} Detected</> : <>⚠️ Device ID nahi mila</>}
+        {uid ? <>🔒 Device ID: #{shownId} Detected</> : <>⚠️ Device ID not found</>}
       </motion.div>
 
       <AnimatePresence mode="wait">
@@ -206,7 +196,7 @@ export default function MagicTokenFlow() {
         {phase === 'idle' && (
           <motion.div key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -10 }}>
             <p className="text-sm mb-6" style={{ color: '#4a4769', fontFamily: 'Quicksand, sans-serif' }}>
-              Ek chhota sa cute security check pura karo aur apne SWS App ka 24-Hour Magic Token pao! 🎀
+              Complete a quick security check to get your 6-Hour Magic Token for the SWS App! 🎀
             </p>
             <motion.button
               type="button"
@@ -298,7 +288,7 @@ export default function MagicTokenFlow() {
                 style={{ color: '#e0577f', fontFamily: 'Quicksand, sans-serif' }}
               >
                 <AlertTriangle className="w-4 h-4" />
-                Galat selection! Sirf teeno 📚 Study Book wale cards select karo cuties.
+                Wrong selection! Please select only the 3 📚 Study Book cards.
               </motion.p>
             )}
 
@@ -331,7 +321,7 @@ export default function MagicTokenFlow() {
               <KeyRound className="w-8 h-8" style={{ color: '#FF8FB3' }} />
             </motion.div>
             <p className="text-sm font-semibold mb-4" style={{ color: '#2E2A4A', fontFamily: 'Fredoka, sans-serif' }}>
-              🔐 Locking 24-Hr Token to Device #{shownId}...
+              🔐 Locking 6-Hr Token to Device #{shownId}...
             </p>
             <div
               className="w-full h-4 rounded-full overflow-hidden mb-2"
@@ -366,19 +356,19 @@ export default function MagicTokenFlow() {
               <Clock className="w-8 h-8" style={{ color: '#6bbf9b' }} />
             </div>
             <h3 className="text-xl font-bold mb-2" style={{ fontFamily: 'Fredoka, sans-serif', color: '#2E2A4A' }}>
-              Aapka token already active hai! ✅
+              Your token is already active! ✅
             </h3>
             <p className="text-sm" style={{ color: '#4a4769', fontFamily: 'Quicksand, sans-serif' }}>
-              Device #{shownId} ka access lagbhag{' '}
+              Access for Device #{shownId} is still active for about{' '}
               <strong>
-                {Math.floor(msLeft / 3600000)} ghante {Math.floor((msLeft % 3600000) / 60000)} minute
-              </strong>{' '}
-              aur chalega. Naya token tab milega jab ye khatam ho jaaye. 💖
+                {Math.floor(msLeft / 3600000)} hr {Math.floor((msLeft % 3600000) / 60000)} min
+              </strong>
+              . You can generate a new token once it expires. 💖
             </p>
           </motion.div>
         )}
 
-        {/* Opened without the app → no device to bind a token to */}
+        {/* Opened without the app */}
         {phase === 'nodevice' && (
           <motion.div key="nodevice" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
             <div
@@ -388,16 +378,16 @@ export default function MagicTokenFlow() {
               <Lock className="w-8 h-8" style={{ color: '#a78bfa' }} />
             </div>
             <h3 className="text-xl font-bold mb-2" style={{ fontFamily: 'Fredoka, sans-serif', color: '#2E2A4A' }}>
-              Token sirf SWS App se milta hai 📱
+              Tokens are only available via the SWS App 📱
             </h3>
             <p className="text-sm" style={{ color: '#4a4769', fontFamily: 'Quicksand, sans-serif' }}>
-              Har token ek device se bandha hota hai. SWS App kholo aur wahin se
-              is website par aao, tab aapko apna Magic Token milega. 💖
+              Each token is locked to a specific device. Open the SWS App and visit this
+              website from there to get your Magic Token. 💖
             </p>
           </motion.div>
         )}
 
-        {/* Server problem — no token is shown because it could not be saved */}
+        {/* Server problem */}
         {phase === 'error' && (
           <motion.div key="error" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
             <div
@@ -407,10 +397,10 @@ export default function MagicTokenFlow() {
               <AlertTriangle className="w-8 h-8" style={{ color: '#e0577f' }} />
             </div>
             <h3 className="text-xl font-bold mb-2" style={{ fontFamily: 'Fredoka, sans-serif', color: '#2E2A4A' }}>
-              Server se connect nahi ho paya 😿
+              Could not connect to the server 😿
             </h3>
             <p className="text-sm mb-5" style={{ color: '#4a4769', fontFamily: 'Quicksand, sans-serif' }}>
-              Internet check karke dobara try karo.
+              Please check your internet connection and try again.
             </p>
             <motion.button
               type="button"
@@ -421,7 +411,7 @@ export default function MagicTokenFlow() {
               style={{ fontFamily: 'Fredoka, sans-serif', background: 'linear-gradient(135deg, #ffb5d0, #FF8FB3)' }}
             >
               <RefreshCw className="w-4 h-4" />
-              Dobara Try Karo
+              Try Again
             </motion.button>
           </motion.div>
         )}
@@ -450,7 +440,7 @@ export default function MagicTokenFlow() {
               }}
             >
               <p className="text-sm font-semibold mb-2" style={{ color: '#4a4769', fontFamily: 'Quicksand, sans-serif' }}>
-                Aapke Device #{shownId} ka 24-Hr Magic Token 🪄
+                6-Hr Magic Token for Device #{shownId} 🪄
               </p>
               <code
                 className="block text-4xl md:text-5xl font-bold tracking-wider text-cute-gradient"
@@ -459,7 +449,7 @@ export default function MagicTokenFlow() {
                 {token}
               </code>
               <p className="text-xs mt-3" style={{ color: '#8b85a7', fontFamily: 'Quicksand, sans-serif' }}>
-                Ye token sirf is device ke liye hai aur ek hi baar use hoga. App me daalne ke baad 24 ghante tak access chalega.
+                This token is locked to this device and can only be used once. Access will remain active for 6 hours after verification.
               </p>
             </div>
 
@@ -476,25 +466,12 @@ export default function MagicTokenFlow() {
               }}
             >
               {copied ? <CheckCircle2 className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
-              {copied ? 'Copied! 🎉' : '📋 Copy Token & Open SWS App'}
+              {copied ? 'Copied! 🎉' : '📋 Copy Token'}
             </motion.button>
-            {copied && (
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="text-sm mt-3 font-semibold"
-                style={{ color: '#6bbf9b', fontFamily: 'Quicksand, sans-serif' }}
-              >
-                Token copy ho gaya! Ab wapas SWS App me jaakar paste kar do 💖
-              </motion.p>
-            )}
           </motion.div>
         )}
       </AnimatePresence>
-
-      <p className="text-[11px] mt-6" style={{ color: '#8b85a7', fontFamily: 'Quicksand, sans-serif' }}>
-        Protected by SWS Shield • Study Wallah 🐰
-      </p>
     </motion.div>
   );
-}
+                          }
+          
